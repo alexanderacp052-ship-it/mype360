@@ -1,0 +1,33 @@
+{% macro item(ep, icon, label, on, sec=False) %}<a href="{{ url_for(ep) }}" class="{{ 'on' if on }}{{ ' sec' if sec }}"><i>{{ icon }}</i><span>{{ label }}</span></a>{% endmacro %}
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5B4FFF"><link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<title>{% block t %}MYPE360{% endblock %} · {{ NEGOCIO }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+{% if yo %}{% set e = request.endpoint %}{% set dueno = yo.rol == 'Dueño' %}
+<nav class="nav">
+ <div class="brand"><span class="logo">M</span><div><b>MYPE360</b><small>{{ NEGOCIO }}</small></div></div>
+ {{ item('dashboard','🏠','Inicio', e=='dashboard') }}
+ {{ item('pos','🛒','Vender', e=='pos') }}
+ {{ item('ventas','🧾','Ventas', e in ('ventas','comprobante')) }}
+ {{ item('productos','📦','Stock', e in ('productos','producto_form')) }}
+ {{ item('clientes','👥','Clientes', e=='clientes', True) }}
+ {% if dueno %}
+ {{ item('compras','🚚','Compras', e in ('compras','compra_nueva','compra_detalle'), True) }}
+ {{ item('caja','💰','Caja', e=='caja', True) }}
+ {{ item('usuarios','🔐','Usuarios', e=='usuarios', True) }}
+ {% endif %}
+ <button class="more" type="button" onclick="document.getElementById('sheet').classList.toggle('open')"><i>⋯</i><span>Más</span></button>
+ <div class="me"><div class="av">{{ yo.nombre[:1]|upper }}</div><div><b>{{ yo.nombre.split()[0] }}</b><small>{{ yo.rol }}</small></div>
+  <a href="{{ url_for('perfil') }}" title="Mi cuenta">⚙️</a><a href="{{ url_for('salir') }}" title="Salir">⏻</a></div>
+</nav>
+<div id="sheet" class="sheet" onclick="this.classList.remove('open')"><div class="in" onclick="event.stopPropagation()">
+ <div class="who">{{ yo.nombre }} · {{ yo.rol }}</div>
+ <a href="{{ url_for('clientes') }}">👥 Clientes</a>
+ {% if dueno %}<a href="{{ url_for('compras') }}">🚚 Compras</a><a href="{{ url_for('caja') }}">💰 Caja</a><a href="{{ url_for('usuarios') }}">🔐 Usuarios</a>{% endif %}
+ <a href="{{ url_for('perfil') }}">⚙️ Mi cuenta</a><a href="{{ url_for('salir') }}">⏻ Cerrar sesión</a></div></div>
+{% endif %}
+<main>{% with m = get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="flash {{ c }}">{{ t }}</div>{% endfor %}{% endwith %}
+{% block c %}{% endblock %}</main>
+<script>function ver(id,b){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁️':'🙈'}</script>
+</body></html>

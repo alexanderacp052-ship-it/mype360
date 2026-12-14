@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block t %}Mi cuenta{% endblock %}{% block c %}
+<h1>Mi cuenta</h1>
+<div class="card"><div class="row"><div class="me"><div class="av" style="width:48px;height:48px;font-size:20px;border-radius:50%;background:var(--soft);color:var(--p);display:grid;place-items:center;font-weight:800">{{ yo.nombre[:1]|upper }}</div></div>
+<div><b>{{ yo.nombre }}</b><br><span class="mut">@{{ yo.usuario }} · <span class="chip">{{ yo.rol }}</span></span></div></div></div>
+<form method="post" class="card"><h3>Cambiar contraseña</h3>
+ <label>Contraseña actual</label><input name="actual" type="password" autocomplete="current-password" required>
+ <label>Nueva contraseña (mínimo 6)</label><input name="nueva" type="password" autocomplete="new-password" required>
+ <label>Repetir nueva contraseña</label><input name="nueva2" type="password" autocomplete="new-password" required>
+ <br><button class="btn p full">Guardar</button></form>
+<a class="btn d full" href="{{ url_for('salir') }}">Cerrar sesión</a>{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block t %}{{ v.nro }}{% endblock %}{% block c %}
+<div class="ticket" id="t">
+ <h2>{{ NEGOCIO }}</h2>
+ <div class="c">{% if RUC %}RUC: {{ RUC }}<br>{% endif %}{{ DIRECCION }}{% if TELEFONO %} · Tel. {{ TELEFONO }}{% endif %}</div><hr>
+ <div class="c"><b>{{ v.comprobante|upper }}</b><br><b>{{ v.nro }}</b></div><hr>
+ Fecha: {{ v.fecha|fecha }} {{ v.fecha|hora }}<br>
+ {% if v.usuario %}Atendió: {{ v.usuario }}<br>{% endif %}
+ Cliente: {{ v.cliente.nombre if v.cliente else 'CLIENTE VARIOS' }}<br>{% if v.cliente and v.cliente.doc %}{{ 'RUC' if v.cliente.doc|length==11 else 'DNI' }}: {{ v.cliente.doc }}<br>{% endif %}
+ Condición: {{ v.condicion }}{% if v.vence %} (vence {{ v.vence|fecha }}){% endif %}<hr>
+ <table><tr><th>Cant</th><th>Descripción</th><th class="r">Importe</th></tr>
+ {% for i in v.items %}<tr><td>{{ i.cantidad }}</td><td>{{ i.nombre }}<br>@ {{ i.precio|soles }}</td><td class="r">{{ i.importe|soles }}</td></tr>{% endfor %}</table><hr>
+ <table>
+ {% if v.descuento > 0 %}<tr><td>Descuento</td><td class="r">− {{ v.descuento|soles }}</td></tr>{% endif %}
+ {% if v.comprobante != 'Nota de venta' %}<tr><td>Op. gravada</td><td class="r">{{ v.subtotal|soles }}</td></tr><tr><td>IGV ({{ IGV_PCT }}%)</td><td class="r">{{ v.igv|soles }}</td></tr>{% endif %}
+ <tr><td><b>TOTAL</b></td><td class="r"><b>{{ v.total|soles }}</b></td></tr></table><hr>
+ <b>Pagos</b><table>{% for p in v.pagos %}<tr><td>{{ p.metodo }}{% if p.referencia %} #{{ p.referencia }}{% endif %}<br><small>{{ p.fecha|fecha }}{{ ' · '+p.nota if p.nota }}</small></td><td class="r">{{ p.monto|soles }}</td></tr>{% endfor %}
+ {% if v.saldo > 0 and not v.anulada %}<tr><td><b>SALDO PENDIENTE</b></td><td class="r"><b>{{ v.saldo|soles }}</b></td></tr>{% endif %}</table>
+ {% if v.anulada %}<hr><div class="c"><b>*** ANULADO ***</b><br>{{ v.motivo_anul }}</div>{% endif %}<hr>
+ <div class="c">¡Gracias por su compra!<br><small>Comprobante interno. No es un comprobante electrónico SUNAT.</small></div>
+</div>
+<div class="noprint" style="max-width:340px;margin:auto">
+ <button class="btn p full" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button><br><br>
+ <a class="btn full" style="text-align:center" href="{{ url_for('pos') }}">Nueva venta</a>
+ {% if not v.anulada and v.saldo > 0 %}
+ <form method="post" action="{{ url_for('venta_abono', vid=v.id) }}" class="card"><h3>Registrar abono</h3>
+  <div class="row"><select name="metodo" style="width:130px">{% for m in METODOS %}<option>{{ m }}</option>{% endfor %}</select><div class="grow"><input name="monto" type="number" step="0.01" max="{{ v.saldo }}" value="{{ v.saldo }}"></div></div>
+  <input name="ref" placeholder="N° operación (opcional)" style="margin-top:6px"><br><br><button class="btn p full">Registrar</button></form>{% endif %}
+ {% if not v.anulada %}<form method="post" action="{{ url_for('venta_anular', vid=v.id) }}" class="card" onsubmit="return confirm('¿Anular esta venta?')"><h3>Anular venta</h3><input name="motivo" placeholder="Motivo" required><br><br><button class="btn d full">Anular</button></form>{% endif %}
+</div>
+{% if request.args.get('print') %}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300))</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block t %}Crear cuenta{% endblock %}{% block c %}
+<div class="auth"><div class="box">
+ <div class="hero"><div class="logo">M</div><h1>{{ 'Crea la cuenta del Dueño' if primero else 'Crear cuenta' }}</h1>
+ <div class="mut">{{ 'Es la primera vez: esta cuenta administrará el sistema.' if primero else 'Tu cuenta será de Vendedor.' }}</div></div>
+ <form method="post" class="card">
+  <label>Nombre completo</label><input name="nombre" autocomplete="name" required autofocus>
+  <label>Usuario</label><input name="usuario" autocapitalize="none" autocomplete="username" placeholder="ej. alexa" required>
+  <label>Contraseña (mínimo 6)</label><div class="pw"><input id="c1" name="clave" type="password" autocomplete="new-password" required><button type="button" onclick="ver('c1',this)">👁️</button></div>
+  <label>Repetir contraseña</label><input id="c2" name="clave2" type="password" autocomplete="new-password" required>
+  <br><button class="btn p full">Crear cuenta</button>
+ </form>
+ {% if not primero %}<p style="text-align:center" class="mut">¿Ya tienes cuenta? <a href="{{ url_for('login') }}"><b>Inicia sesión</b></a></p>{% endif %}
+</div></div>{% endblock %}

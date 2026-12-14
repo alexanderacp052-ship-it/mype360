@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block c %}<h1>{{ 'Editar' if p.id else 'Nuevo' }} producto</h1>
+<form method="post" class="card">
+<label>Código / código de barras</label><input name="codigo" required value="{{ p.codigo or '' }}">
+<label>Nombre</label><input name="nombre" required value="{{ p.nombre or '' }}">
+<div class="row"><div class="grow"><label>Categoría</label><input name="categoria" value="{{ p.categoria or '' }}"></div><div class="grow"><label>Marca</label><input name="marca" value="{{ p.marca or '' }}"></div><div class="grow"><label>Ubicación</label><input name="ubicacion" value="{{ p.ubicacion or '' }}"></div></div>
+<div class="row"><div class="grow"><label>Precio unidad</label><input name="precio" type="number" step="0.01" value="{{ p.precio or 0 }}"></div>
+<div class="grow"><label>Precio mayor</label><input name="precio_mayor" type="number" step="0.01" value="{{ p.precio_mayor or 0 }}"></div>
+<div class="grow"><label>Precio bulto</label><input name="precio_bulto" type="number" step="0.01" value="{{ p.precio_bulto or 0 }}"></div></div>
+<div class="row"><div class="grow"><label>Mayor desde (u.)</label><input name="q_mayor" type="number" value="{{ p.q_mayor or 6 }}"></div>
+<div class="grow"><label>Bulto desde (u.)</label><input name="q_bulto" type="number" value="{{ p.q_bulto or 12 }}"></div>
+<div class="grow"><label>Costo</label><input name="costo" type="number" step="0.01" value="{{ p.costo or 0 }}"></div></div>
+<div class="row"><div class="grow"><label>Stock</label><input name="stock" type="number" value="{{ p.stock or 0 }}"></div><div class="grow"><label>Stock mínimo</label><input name="stock_min" type="number" value="{{ p.stock_min or 0 }}"></div></div>
+<br><button class="btn p full">Guardar</button></form>
+{% if p.id %}<form method="post" action="{{ url_for('producto_del', pid=p.id) }}" onsubmit="return confirm('¿Quitar este producto?')"><button class="btn d full">Quitar del catálogo</button></form>{% endif %}{% endblock %}

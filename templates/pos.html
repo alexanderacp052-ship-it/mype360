@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% block t %}Vender{% endblock %}{% block c %}
+<h1>Nueva venta</h1>
+<div class="pos">
+ <div class="card"><input id="q" placeholder="Buscar o escanear código…" autofocus><div id="pl" class="pl"></div></div>
+ <div class="card">
+  <h3>Ticket <span class="chip" id="cnt">0</span></h3><div id="cart"></div>
+  <label>Cliente</label><select id="cli"><option value="">Mostrador (sin cliente)</option>{% for c in cls %}<option value="{{ c.id }}">{{ c.nombre }}{{ ' · '+c.doc if c.doc }}</option>{% endfor %}</select>
+  <div class="row"><div class="grow"><label>Comprobante</label><select id="comp"><option>Nota de venta</option><option>Boleta</option><option>Factura</option></select></div>
+  <div class="grow"><label>Descuento %</label><input id="desc" type="number" step="0.5" value="0"></div></div>
+  <label>Condición</label><div class="seg"><button type="button" class="btn on" id="bC">Contado</button><button type="button" class="btn" id="bF">Fiado</button></div>
+  <div id="dias" style="display:none"><label>Días de crédito</label><input id="dc" type="number" value="15"></div>
+  <label id="plbl">Método de pago</label><div id="pagos"></div>
+  <button type="button" class="btn" onclick="addPago()">+ Dividir pago</button>
+  <hr style="border:0;border-top:1px solid var(--line)">
+  <div class="row sb mut"><span>Subtotal</span><span id="sub"></span></div>
+  <div class="row sb mut"><span>Descuento</span><span id="da"></span></div>
+  <div class="row sb" style="font-size:22px"><b>Total</b><b id="tot"></b></div>
+  <div class="row sb sm" id="rest"></div><br>
+  <button class="btn p full" id="go" disabled>Cobrar y emitir comprobante</button>
+ </div></div>
+<script>
+const P={{ prods|tojson }}, C={{ cls|tojson }}, METODOS={{ METODOS|tojson }};
+const S=n=>'S/ '+(+n||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+let cart=[], fiado=false, pagos=[{metodo:'Efectivo',monto:'',ref:''}];
+const $=s=>document.querySelector(s), r2=n=>Math.round(n*100)/100;
+function precio(p,q){let r=p.precio; if(p.pm>0&&q>=p.qm)r=Math.min(r,p.pm); if(p.pb>0&&q>=p.qb)r=Math.min(r,p.pb); return r}
+function list(){const t=$('#q').value.toLowerCase();
+ $('#pl').innerHTML=P.filter(p=>!t||(p.nombre+p.codigo+p.marca).toLowerCase().includes(t)).slice(0,40).map(p=>
+ `<div class="it"><div><b>${p.nombre}</b><br><small class="mut">${p.codigo} · ${S(p.precio)} · stock ${p.stock}</small></div><button class="btn p" onclick="add(${p.id})">+</button></div>`).join('')||'<span class="mut">Sin resultados</span>'}
+$('#q').addEventListener('input',list);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const t=$('#q').value.trim(),p=P.find(x=>x.codigo===t);if(p){add(p.id);$('#q').value='';list()}}}); // lector de barras
+function add(id){const l=cart.find(x=>x.id===id);if(l)l.qty++;else cart.push({id,qty:1});draw()}
+function tot(){const c=C.find(x=>x.id==$('#cli').value);const sub=r2(cart.reduce((s,l)=>{const p=P.find(x=>x.id===l.id);return s+precio(p,l.qty)*l.qty},0));
+ const da=r2(sub*(+$('#desc').value||0)/100);return{sub,da,total:r2(sub-da)}}
+function chg(i,d){cart[i].qty=Math.max(1,cart[i].qty+d);draw()}
+function addPago(){pagos.push({metodo:'Yape',monto:'',ref:''});draw()}
+function draw(){
+ $('#cnt').textContent=cart.length;
+ $('#cart').innerHTML=cart.map((l,i)=>{const p=P.find(x=>x.id===l.id),pr=precio(p,l.qty);
+  return `<div class="it"><div class="grow"><b>${p.nombre}</b><br><small class="mut">${S(pr)} c/u${l.qty>p.stock?' · ⚠️ stock '+p.stock:''}</small></div>
+  <div class="step"><button onclick="chg(${i},-1)">−</button><input type="number" min="1" value="${l.qty}" onchange="cart[${i}].qty=Math.max(1,parseInt(this.value)||1);draw()"><button onclick="chg(${i},1)">+</button></div><b>${S(pr*l.qty)}</b><button class="btn d" onclick="cart.splice(${i},1);draw()">✕</button></div>`}).join('')||'<span class="mut">Ticket vacío</span>';
+ const T=tot();$('#sub').textContent=S(T.sub);$('#da').textContent='− '+S(T.da);$('#tot').textContent=S(T.total);
+ $('#pagos').innerHTML=pagos.map((g,i)=>`<div class="row" style="margin-bottom:6px"><select style="width:140px" onchange="pagos[${i}].metodo=this.value;draw()">${METODOS.map(m=>`<option ${m==g.metodo?'selected':''}>${m}</option>`).join('')}</select>
+  <div style="width:110px"><input type="number" step="0.01" placeholder="${fiado?'Abono':'Monto'}" value="${g.monto}" oninput="pagos[${i}].monto=this.value;resto()"></div>
+  ${g.metodo!=='Efectivo'?`<div class="grow"><input placeholder="N° operación" value="${g.ref}" oninput="pagos[${i}].ref=this.value"></div>`:''}
+  ${pagos.length>1?`<button class="btn d" onclick="pagos.splice(${i},1);draw()">✕</button>`:''}</div>`).join('');
+ resto()}
+function resto(){const T=tot(),pg=pagos.reduce((s,g)=>s+(+g.monto||0),0),falta=r2(T.total-pg);
+ $('#rest').innerHTML=fiado?`<span>Saldo a crédito</span><b>${S(falta)}</b>`:(falta>0?`<span>Falta cobrar</span><b style="color:var(--bad)">${S(falta)}</b>`:falta<0?`<span>Vuelto</span><b style="color:var(--ok)">${S(-falta)}</b>`:`<span>Pago completo</span><b style="color:var(--ok)">✔</b>`);
+ $('#go').disabled=!cart.length||(!fiado&&falta>0)}
+['cli','desc','comp'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(id==='cli'){const c=C.find(x=>x.id==$('#cli').value);if(c)$('#desc').value=c.desc}draw()}));
+$('#bC').onclick=()=>{fiado=false;$('#bC').classList.add('on');$('#bF').classList.remove('on');$('#dias').style.display='none';draw()};
+$('#bF').onclick=()=>{fiado=true;$('#bF').classList.add('on');$('#bC').classList.remove('on');$('#dias').style.display='block';draw()};
+$('#go').onclick=async()=>{
+ $('#go').disabled=true;
+ const T=tot();let pg=pagos.filter(g=>+g.monto>0).map(g=>({metodo:g.metodo,monto:+g.monto,ref:g.ref}));
+ if(!fiado){ // si pagó de más en efectivo, el vuelto no se registra como ingreso
+  let exceso=r2(pg.reduce((s,g)=>s+g.monto,0)-T.total); for(const g of pg){if(exceso>0&&g.metodo==='Efectivo'){const q=Math.min(exceso,g.monto);g.monto=r2(g.monto-q);exceso=r2(exceso-q)}}}
+ const res=await fetch('/api/venta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  items:cart.map(l=>({id:l.id,qty:l.qty})),cliente_id:$('#cli').value,comprobante:$('#comp').value,desc_pct:+$('#desc').value||0,
+  condicion:fiado?'Fiado':'Contado',dias_credito:+$('#dc').value||15,pagos:pg})});
+ const j=await res.json();
+ if(j.id)location='/comprobante/'+j.id+'?print=1';else{alert(j.error||'Error');draw()}};
+list();draw();
+</script>{% endblock %}

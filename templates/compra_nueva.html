@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block t %}Registrar compra{% endblock %}{% block c %}
+<h1>Registrar compra</h1>
+<div class="pos">
+ <div class="card"><input id="q" placeholder="Buscar producto…"><div id="pl" class="pl"></div></div>
+ <div class="card">
+  <label>Proveedor</label><select id="prov">{% for p in provs %}<option value="{{ p.id }}">{{ p.nombre }}</option>{% endfor %}</select>
+  <label>N° factura / guía del proveedor</label><input id="doc">
+  <h3 style="margin-top:12px">Productos</h3><div id="cart"></div>
+  <label>Condición</label><div class="seg"><button type="button" class="btn on" id="bC">Contado</button><button type="button" class="btn" id="bF">Crédito</button></div>
+  <div id="dias" style="display:none"><label>Días de crédito</label><input id="dc" type="number" value="15"></div>
+  <label>Método de pago</label><div id="pagos"></div><button type="button" class="btn" onclick="addPago()">+ Dividir pago</button>
+  <hr style="border:0;border-top:1px solid var(--line)">
+  <div class="row sb" style="font-size:22px"><b>Total</b><b id="tot"></b></div><div class="row sb sm" id="rest"></div><br>
+  <button class="btn p full" id="go" disabled>Guardar compra</button>
+ </div></div>
+<script>
+const P={{ prods|tojson }}, METODOS={{ METODOS|tojson }};
+const S=n=>'S/ '+(+n||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=s=>document.querySelector(s), r2=n=>Math.round(n*100)/100;
+let cart=[], credito=false, pagos=[{metodo:'Efectivo',monto:'',ref:''}];
+function list(){const t=$('#q').value.toLowerCase();
+ $('#pl').innerHTML=P.filter(p=>!t||(p.nombre+p.codigo).toLowerCase().includes(t)).slice(0,40).map(p=>
+ `<div class="it"><div><b>${p.nombre}</b><br><small class="mut">${p.codigo} · costo ${S(p.costo)} · stock ${p.stock}</small></div><button class="btn p" onclick="add(${p.id})">+</button></div>`).join('')}
+$('#q').addEventListener('input',list);
+function add(id){if(!cart.find(x=>x.id===id))cart.push({id,qty:1,costo:P.find(p=>p.id===id).costo});draw()}
+function total(){return r2(cart.reduce((s,l)=>s+(+l.qty||0)*(+l.costo||0),0))}
+function addPago(){pagos.push({metodo:'Yape',monto:'',ref:''});draw()}
+function draw(){
+ $('#cart').innerHTML=cart.map((l,i)=>`<div class="it"><div class="grow"><b>${P.find(p=>p.id===l.id).nombre}</b></div>
+  <input class="q" type="number" min="1" value="${l.qty}" title="Cantidad" oninput="cart[${i}].qty=parseInt(this.value)||0;resto()">
+  <input class="q" type="number" step="0.01" value="${l.costo}" title="Costo unit." oninput="cart[${i}].costo=this.value;resto()">
+  <button class="btn d" onclick="cart.splice(${i},1);draw()">✕</button></div>`).join('')||'<span class="mut">Agrega productos (cantidad · costo unitario)</span>';
+ $('#pagos').innerHTML=pagos.map((g,i)=>`<div class="row" style="margin-bottom:6px"><select style="width:140px" onchange="pagos[${i}].metodo=this.value;draw()">${METODOS.map(m=>`<option ${m==g.metodo?'selected':''}>${m}</option>`).join('')}</select>
+  <div style="width:110px"><input type="number" step="0.01" placeholder="${credito?'Adelanto':'Monto'}" value="${g.monto}" oninput="pagos[${i}].monto=this.value;resto()"></div>
+  ${g.metodo!=='Efectivo'?`<div class="grow"><input placeholder="N° operación" value="${g.ref}" oninput="pagos[${i}].ref=this.value"></div>`:''}
+  ${pagos.length>1?`<button class="btn d" onclick="pagos.splice(${i},1);draw()">✕</button>`:''}</div>`).join('');
+ resto()}
+function resto(){const T=total(),pg=pagos.reduce((s,g)=>s+(+g.monto||0),0),falta=r2(T-pg);
+ $('#tot').textContent=S(T);
+ $('#rest').innerHTML=credito?`<span>Quedo debiendo</span><b>${S(falta)}</b>`:(falta>0?`<span>Falta pagar</span><b style="color:var(--bad)">${S(falta)}</b>`:falta<0?`<span>Excede el total</span><b style="color:var(--bad)">${S(-falta)}</b>`:`<span>Pago completo</span><b style="color:var(--ok)">✔</b>`);
+ $('#go').disabled=!cart.length||cart.some(l=>!(l.qty>0))||(!credito&&falta!==0)||(credito&&falta<0)}
+$('#bC').onclick=()=>{credito=false;$('#bC').classList.add('on');$('#bF').classList.remove('on');$('#dias').style.display='none';draw()};
+$('#bF').onclick=()=>{credito=true;$('#bF').classList.add('on');$('#bC').classList.remove('on');$('#dias').style.display='block';draw()};
+$('#go').onclick=async()=>{$('#go').disabled=true;
+ const res=await fetch('/api/compra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  proveedor_id:$('#prov').value,documento:$('#doc').value,condicion:credito?'Crédito':'Contado',dias_credito:+$('#dc').value||15,
+  items:cart.map(l=>({id:l.id,qty:+l.qty,costo:+l.costo})),pagos:pagos.filter(g=>+g.monto>0).map(g=>({metodo:g.metodo,monto:+g.monto,ref:g.ref}))})});
+ const j=await res.json(); if(j.id)location='/compra/'+j.id; else{alert(j.error||'Error');draw()}};
+list();draw();
+</script>{% endblock %}

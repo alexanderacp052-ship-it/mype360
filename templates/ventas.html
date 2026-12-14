@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block c %}<h1>Ventas</h1>
+<div class="row" style="margin-bottom:8px">{% for e in ['', 'Pagado','Pendiente','Vencido','En mora','Anulada'] %}<a class="btn {{ 'p' if e==estado }}" href="?estado={{ e }}">{{ e or 'Todas' }}</a>{% endfor %}</div>
+<div class="card"><table><tr><th>Comprobante</th><th>Cliente</th><th class="r">Total</th><th>Estado</th></tr>
+{% for v in lista %}<tr onclick="location='{{ url_for('comprobante', vid=v.id) }}'" style="cursor:pointer"><td><b>{{ v.nro }}</b><br><small class="mut">{{ v.comprobante }} · {{ v.fecha|fecha }} {{ v.fecha|hora }}{{ ' · ' + v.usuario if v.usuario }}</small></td><td>{{ v.cliente.nombre if v.cliente else 'Mostrador' }}</td><td class="r">{{ v.total|soles }}</td><td><span class="chip {{ 'ok' if v.estado=='Pagado' else 'bad' if v.estado in ('En mora','Anulada') else 'warn' }}">{{ v.estado }}</span></td></tr>{% endfor %}</table></div>{% endblock %}

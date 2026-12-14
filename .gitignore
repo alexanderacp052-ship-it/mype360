@@ -1,0 +1,13 @@
+# Entorno virtual y archivos de Python
+.venv/
+__pycache__/
+*.pyc
+
+# Configuración secreta y datos locales: NO se suben a GitHub
+.env
+instance/
+*.db
+
+# Editor
+.vscode/
+.idea/

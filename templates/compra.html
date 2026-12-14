@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block c %}
+<div class="row sb"><h1>Compra #{{ c.id }}</h1><span class="chip {{ 'ok' if c.estado=='Pagado' else 'bad' if c.estado in ('Vencido','Anulada') else 'warn' }}">{{ c.estado }}</span></div>
+<div class="card"><b>{{ c.proveedor.nombre }}</b>{% if c.proveedor.ruc %} · RUC {{ c.proveedor.ruc }}{% endif %}<br><span class="mut sm">{{ c.fecha|fecha }} {{ c.fecha|hora }} · {{ c.condicion }}{% if c.vence %} · vence {{ c.vence|fecha }}{% endif %}{% if c.documento %} · Doc. {{ c.documento }}{% endif %}</span>
+<table style="margin-top:8px"><tr><th>Producto</th><th class="r">Cant</th><th class="r">Costo</th><th class="r">Importe</th></tr>
+{% for i in c.items %}<tr><td>{{ i.nombre }}</td><td class="r">{{ i.cantidad }}</td><td class="r">{{ i.costo|soles }}</td><td class="r">{{ i.importe|soles }}</td></tr>{% endfor %}
+<tr><td colspan="3"><b>Total</b></td><td class="r"><b>{{ c.total|soles }}</b></td></tr></table></div>
+<div class="card"><h3>Pagos</h3><table>{% for p in c.pagos %}<tr><td>{{ p.metodo }}{% if p.referencia %} #{{ p.referencia }}{% endif %}<br><small class="mut">{{ p.fecha|fecha }}</small></td><td class="r">{{ p.monto|soles }}</td></tr>{% else %}<tr><td class="mut">Sin pagos</td></tr>{% endfor %}
+{% if c.saldo>0 and not c.anulada %}<tr><td><b>Saldo que debo</b></td><td class="r"><b>{{ c.saldo|soles }}</b></td></tr>{% endif %}</table></div>
+{% if c.anulada %}<div class="card"><b>ANULADA</b> · {{ c.motivo_anul }}</div>{% endif %}
+{% if not c.anulada and c.saldo>0 %}<form method="post" action="{{ url_for('compra_pago', cid=c.id) }}" class="card"><h3>Registrar pago</h3>
+ <div class="row"><select name="metodo" style="width:130px">{% for m in METODOS %}<option>{{ m }}</option>{% endfor %}</select><div class="grow"><input name="monto" type="number" step="0.01" max="{{ c.saldo }}" value="{{ c.saldo }}"></div></div>
+ <input name="ref" placeholder="N° operación (opcional)" style="margin-top:6px"><br><br><button class="btn p full">Pagar</button></form>{% endif %}
+{% if not c.anulada %}<form method="post" action="{{ url_for('compra_anular', cid=c.id) }}" class="card" onsubmit="return confirm('¿Anular esta compra?')"><h3>Anular compra</h3><input name="motivo" placeholder="Motivo" required><br><br><button class="btn d full">Anular</button></form>{% endif %}
+<a class="btn" href="{{ url_for('compras') }}">← Compras</a>{% endblock %}

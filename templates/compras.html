@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block c %}
+<div class="row sb"><h1>Compras</h1><a class="btn p" href="{{ url_for('compra_nueva') }}">+ Registrar compra</a></div>
+<div class="card k"><span>Debo a proveedores</span><b style="color:var(--bad)">{{ por_pagar|soles }}</b></div>
+<form method="post" class="card"><h3>Nuevo proveedor</h3><div class="row"><div class="grow"><input name="nombre" placeholder="Nombre o razón social" required></div><div class="grow"><input name="ruc" placeholder="RUC" inputmode="numeric"></div><div class="grow"><input name="telefono" placeholder="Teléfono"></div><button class="btn p">Guardar</button></div>
+{% if provs %}<p class="sm mut">Registrados: {{ provs|map(attribute='nombre')|join(', ') }}</p>{% endif %}</form>
+<div class="card"><table><tr><th>Compra</th><th>Proveedor</th><th class="r">Total</th><th>Estado</th></tr>
+{% for c in lista %}<tr onclick="location='{{ url_for('compra_detalle', cid=c.id) }}'" style="cursor:pointer"><td><b>#{{ c.id }}</b> {{ c.documento }}<br><small class="mut">{{ c.fecha|fecha }} · {{ c.condicion }}</small></td><td>{{ c.proveedor.nombre }}</td><td class="r">{{ c.total|soles }}{% if c.saldo>0 and not c.anulada %}<br><small style="color:var(--bad)">debo {{ c.saldo|soles }}</small>{% endif %}</td><td><span class="chip {{ 'ok' if c.estado=='Pagado' else 'bad' if c.estado in ('Vencido','Anulada') else 'warn' }}">{{ c.estado }}</span></td></tr>{% else %}<tr><td class="mut">Sin compras</td></tr>{% endfor %}</table></div>{% endblock %}

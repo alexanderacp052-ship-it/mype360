@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block t %}Inicio{% endblock %}{% block c %}
+<h1>Hola, {{ yo.nombre.split()[0] }} 👋</h1><div class="mut sm" style="margin-bottom:10px">Resumen de hoy · {{ NEGOCIO }}</div>
+<div class="grid">
+<div class="card k"><div class="ic">🛒</div><span>Ventas hoy</span><b>{{ ventas_hoy|soles }}</b><small>{{ n_hoy }} venta(s)</small></div>
+<div class="card k"><div class="ic">⏳</div><span>Por cobrar</span><b style="color:var(--bad)">{{ por_cobrar|soles }}</b><small>{{ n_mora }} en mora</small></div>
+{% if yo.rol == 'Dueño' %}<div class="card k"><div class="ic">💰</div><span>Efectivo en caja</span><b>{{ caja.saldo|soles }}</b></div>
+<div class="card k"><div class="ic">🚚</div><span>Debo a proveedores</span><b>{{ por_pagar|soles }}</b></div>{% endif %}
+<div class="card k"><div class="ic">📦</div><span>Stock crítico</span><b>{{ criticos|length }}</b><small>productos por reponer</small></div></div>
+<div class="card"><h3>Ventas de los últimos 7 días</h3><div class="bars">{% for d in semana %}<div class="bar"><b>{{ d.total|round|int if d.total else '' }}</b><div class="fill" style="height:{{ [d.pct,2]|max }}%"></div><small>{{ d.dia }}</small></div>{% endfor %}</div></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="card"><h3>Cobros de hoy por método</h3>
+{% set tot = por_metodo.values()|map('float')|sum %}
+{% for m in METODOS %}{% if por_metodo.get(m) %}<div class="row sb"><span>{{ m }}</span><b>{{ por_metodo[m]|soles }}</b></div><div class="meter"><i style="width:{{ (por_metodo[m]|float / tot * 100)|round|int }}%"></i></div>{% endif %}{% else %}<span class="mut">Aún sin cobros hoy</span>{% endfor %}</div>
+<div class="card"><div class="row sb"><h3>Últimas ventas</h3><a class="btn p" href="{{ url_for('pos') }}">+ Nueva venta</a></div>
+{% for v in ultimas %}<a href="{{ url_for('comprobante', vid=v.id) }}" class="row sb" style="color:inherit;padding:7px 0"><span><b>{{ v.cliente.nombre if v.cliente else 'Mostrador' }}</b><br><small class="mut">{{ v.nro }} · {{ v.condicion }}</small></span><span style="text-align:right"><b>{{ v.total|soles }}</b><br><span class="chip {{ 'ok' if v.estado=='Pagado' else 'bad' if v.estado in ('En mora','Anulada') else 'warn' }}">{{ v.estado }}</span></span></a>{% else %}<span class="mut">Todavía no hay ventas</span>{% endfor %}</div></div>
+{% if criticos %}<div class="card"><h3>⚠️ Reponer pronto</h3>{% for p in criticos[:6] %}<div class="row sb" style="padding:4px 0"><span>{{ p.nombre }}</span><span class="chip warn">{{ p.stock }} / mín {{ p.stock_min }}</span></div>{% endfor %}</div>{% endif %}
+{% endblock %}

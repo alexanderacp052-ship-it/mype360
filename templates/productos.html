@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block c %}
+<div class="row sb"><h1>Inventario</h1><a class="btn p" href="{{ url_for('producto_form') }}">+ Producto</a></div>
+<form class="card"><input name="q" value="{{ q }}" placeholder="Buscar por código, nombre o marca"></form>
+<div class="card"><table><tr><th>Producto</th><th class="r">U / May / Bulto</th><th class="r">Stock</th></tr>
+{% for p in lista %}<tr><td><a href="{{ url_for('producto_form', pid=p.id) }}"><b>{{ p.nombre }}</b></a><br><small class="mut">{{ p.codigo }} {{ p.marca }}</small></td>
+<td class="r">{{ p.precio|soles }}<br><small class="mut">{{ p.precio_mayor|soles }} · {{ p.precio_bulto|soles }}</small></td>
+<td class="r"><span class="chip {{ 'bad' if p.stock<=0 else 'warn' if p.stock<=p.stock_min else 'ok' }}">{{ p.stock }}</span></td></tr>{% endfor %}</table></div>{% endblock %}

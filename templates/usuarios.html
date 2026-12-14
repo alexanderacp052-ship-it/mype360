@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block t %}Usuarios{% endblock %}{% block c %}
+<h1>Usuarios</h1><p class="mut sm">El <b>Dueño</b> ve todo (compras, caja, usuarios, anulaciones). El <b>Vendedor</b> vende, cobra y consulta stock.</p>
+<form method="post" class="card"><h3>Nuevo usuario</h3>
+ <div class="row"><div class="grow"><label>Nombre</label><input name="nombre" required></div><div class="grow"><label>Usuario</label><input name="usuario" autocapitalize="none" required></div></div>
+ <div class="row"><div class="grow"><label>Contraseña</label><input name="clave" type="password" autocomplete="new-password" required></div>
+ <div class="grow"><label>Rol</label><select name="rol"><option>Vendedor</option><option>Dueño</option></select></div></div><br>
+ <button class="btn p">Crear usuario</button></form>
+<div class="card"><table><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr>
+{% for u in lista %}<tr><td><b>{{ u.nombre }}</b><br><small class="mut">@{{ u.usuario }}</small></td><td><span class="chip">{{ u.rol }}</span></td>
+<td><span class="chip {{ 'ok' if u.activo else 'bad' }}">{{ 'Activo' if u.activo else 'Inactivo' }}</span></td>
+<td class="r"><form method="post" action="{{ url_for('usuario_clave', uid=u.id) }}" class="row" style="justify-content:flex-end;flex-wrap:nowrap">
+ <input name="nueva" type="password" placeholder="Nueva clave" style="width:120px;padding:8px"><button class="btn">Cambiar</button>
+ {% if u.id != yo.id %}<button class="btn {{ 'd' if u.activo }}" formaction="{{ url_for('usuario_estado', uid=u.id) }}" formnovalidate>{{ 'Desactivar' if u.activo else 'Activar' }}</button>{% endif %}</form></td></tr>{% endfor %}</table></div>{% endblock %}

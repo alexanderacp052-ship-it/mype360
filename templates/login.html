@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block t %}Iniciar sesión{% endblock %}{% block c %}
+<div class="auth"><div class="box">
+ <div class="hero"><div class="logo">M</div><h1>MYPE360</h1><div class="mut">{{ NEGOCIO }}</div></div>
+ <form method="post" class="card">
+  <h3>Iniciar sesión</h3>
+  <label>Usuario</label><input name="usuario" autocomplete="username" autocapitalize="none" required autofocus>
+  <label>Contraseña</label><div class="pw"><input id="clave" name="clave" type="password" autocomplete="current-password" required><button type="button" onclick="ver('clave',this)">👁️</button></div>
+  <br><button class="btn p full">Entrar</button>
+ </form>
+ {% if permite_registro %}<p class="c mut" style="text-align:center">¿No tienes cuenta? <a href="{{ url_for('registro') }}"><b>Regístrate</b></a></p>{% endif %}
+</div></div>{% endblock %}
